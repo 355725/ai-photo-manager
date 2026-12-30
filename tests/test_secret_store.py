@@ -93,7 +93,7 @@ needs_keychain = pytest.mark.skipif(
 @needs_keychain
 def test_keychain_roundtrip_real(monkeypatch):
     """真实钥匙串读写删往返，使用一次性条目名，不碰用户真实配置。"""
-    monkeypatch.setattr(secret_store, "KEYCHAIN_SERVICE", "AI摄影管家-pytest")
+    monkeypatch.setattr(secret_store, "KEYCHAIN_SERVICE", "AI显影-pytest")
     monkeypatch.setattr(secret_store, "KEYCHAIN_ACCOUNT", "pytest-api-key")
 
     secret_store.keychain_delete()          # 清掉可能的残留
@@ -119,7 +119,7 @@ def isolated_settings(monkeypatch, tmp_path):
 
     from src.config.settings import SettingsManager
 
-    monkeypatch.setattr(secret_store, "KEYCHAIN_SERVICE", "AI摄影管家-pytest")
+    monkeypatch.setattr(secret_store, "KEYCHAIN_SERVICE", "AI显影-pytest")
     monkeypatch.setattr(secret_store, "KEYCHAIN_ACCOUNT", "pytest-api-key")
     if secret_store.keychain_available():
         secret_store.keychain_delete()
