@@ -10,7 +10,7 @@ def main():
     cmd = [sys.executable, "-m", "PyInstaller", spec, "--noconfirm", "--clean"]
     print("运行：", " ".join(cmd))
     subprocess.run(cmd, check=True)
-    print("完成，产物位于 dist/AI摄影管家.exe")
+    print("完成，产物位于 dist/AI显影.exe")
 
 
 if __name__ == "__main__":
