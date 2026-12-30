@@ -1,4 +1,4 @@
-/* AI摄影管家 · 手机版前端逻辑 */
+/* AI显影 · 手机版前端逻辑 */
 const $ = (id) => document.getElementById(id);
 let SESSION_ID = null;
 let TASK_ID = null;
