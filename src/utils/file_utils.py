@@ -209,18 +209,21 @@ def list_images(folder: str, exclude_dirs: Sequence[str] = ()):
 # 因此扫描时必须**始终**跳过归档目录。
 ARCHIVE_MARKER = ".ai_photo_manager_archive"
 ARCHIVE_NAME_PREFIX = "AI显影_"
+# 旧版应用名（2026-09 更名前）生成的归档目录：早期归档可能没写标记文件，
+# 只能靠目录名前缀识别，否则会被当作照片目录重新摄入
+_LEGACY_NAME_PREFIXES = ("AI摄影管家_",)
 
 
 def looks_like_archive(path: str) -> bool:
     """判断目录是否为本应用的归档输出目录（扫描时应跳过）。
 
     两条判据任一命中即可：
-    1. 目录名以 `AI显影_` 开头 —— 本应用输出目录的命名（含 `AI显影_精评`）；
+    1. 目录名以 `AI显影_` 或旧版 `AI摄影管家_` 开头 —— 本应用输出目录的命名；
     2. 目录内有标记文件 `.ai_photo_manager_archive` —— 归档时写入，**即使用户把输出
        目录改了名也能识别**（新归档会写；老归档靠判据 1 兜底）。
     """
     name = os.path.basename(os.path.normpath(path or ""))
-    if name.startswith(ARCHIVE_NAME_PREFIX):
+    if name.startswith(ARCHIVE_NAME_PREFIX) or name.startswith(_LEGACY_NAME_PREFIXES):
         return True
     try:
         return os.path.isfile(os.path.join(path, ARCHIVE_MARKER))
@@ -238,7 +241,7 @@ def mark_archive(output_dir: str) -> bool:
     try:
         os.makedirs(output_dir, exist_ok=True)
         with open(os.path.join(output_dir, ARCHIVE_MARKER), "w", encoding="utf-8") as f:
-            f.write("本目录是 AI显影（原 AI显影）的归档输出，扫描时会自动跳过。\n")
+            f.write("本目录是 AI显影（原 AI摄影管家）的归档输出，扫描时会自动跳过。\n")
         return True
     except OSError:
         return False
@@ -306,4 +309,3 @@ def trash_file(path: str) -> str:
     if not ok:
         return "移入废纸篓失败（可能无权限或磁盘只读）"
     return ""
-

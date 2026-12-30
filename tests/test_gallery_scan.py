@@ -267,6 +267,16 @@ def test_named_like_archive_but_without_marker_is_still_skipped(tmp_path):
     assert {os.path.basename(p) for p in list_images(root)} == {"a.jpg"}
 
 
+def test_legacy_named_archive_without_marker_is_skipped(tmp_path):
+    """旧版应用名「AI摄影管家_」的归档（早期未写标记文件）也必须跳过。
+    真机 ~/Pictures 下就存在这种无标记的旧归档目录。"""
+    root = str(tmp_path)
+    _mk(os.path.join(root, "a.jpg"))
+    _mk(os.path.join(root, "AI摄影管家_精评", "old.jpg"))
+    _mk(os.path.join(root, "AI摄影管家_20260816_193332", "picked.jpg"))
+    assert {os.path.basename(p) for p in list_images(root)} == {"a.jpg"}
+
+
 def test_normal_dirs_are_not_skipped(tmp_path):
     """普通子目录（哪怕叫「精选」）不能被误杀。"""
     root = str(tmp_path)
