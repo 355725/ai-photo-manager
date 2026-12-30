@@ -8,7 +8,7 @@
 学习的标注数据基础。
 
 - 按绝对路径索引（文件改名/重扫目录不丢）。
-- JSON 落盘到 Application Support/AI摄影管家/photo_marks.json（沿用 work_meta 数据目录）。
+- JSON 落盘到 Application Support/AI显影/photo_marks.json（沿用 work_meta 数据目录）。
 - 无 PySide 依赖，线程锁保护，可在工作线程安全调用。
 """
 import json
@@ -20,7 +20,7 @@ from src.utils.logger import get_logger
 
 logger = get_logger()
 
-_APP = "AI摄影管家"
+_APP = "AI显影"
 _STORE_NAME = "photo_marks.json"
 FLAGS = ("", "pick", "reject")
 
