@@ -41,7 +41,7 @@ class SettingsDialog(QDialog):
         # 告知实际存放位置：macOS 走系统钥匙串，其他平台回退到本地加密文件
         storage = self._settings.get_api_key_storage()
         hint = {
-            "keychain": "已存入 macOS 钥匙串（受系统权限保护，可在「钥匙串访问」中搜索「AI摄影管家」）",
+            "keychain": "已存入 macOS 钥匙串（受系统权限保护，可在「钥匙串访问」中搜索「AI显影」）",
             "encrypted": "存于本地加密文件（仅混淆级保护，能读到本机配置的程序可解密）",
             "none": "尚未配置",
         }.get(storage, "")
