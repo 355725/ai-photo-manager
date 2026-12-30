@@ -12,7 +12,7 @@ import os
 import sys
 import threading
 
-_APP = "AI摄影管家"
+_APP = "AI显影"
 
 _lock = threading.Lock()
 _cache = None  # 延迟加载的 {abspath: {"mtime": float, "data": dict}}
