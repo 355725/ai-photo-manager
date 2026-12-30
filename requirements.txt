@@ -1,0 +1,29 @@
+# 桌面应用运行时依赖（打包 .app / .exe 只需这些）
+#
+# 安装：pip install -r requirements.txt
+# 开发/测试额外依赖见 requirements-dev.txt
+# 手机版后端（Flask）依赖见 mobile/requirements.txt
+#
+# 说明：
+# - opencv-python-headless 体积较大（打包后约 116MB），但**不能移除**：
+#   模糊检测的 numpy 回退与 cv2.Laplacian 数值差异很大（轻微模糊场景差约 39 倍），
+#   去掉会翻转「疑似模糊」的淘汰判定。详见 build_mac.spec 的注释。
+# - 已移除 imagehash：感知哈希改为纯 numpy 实现（见 src/core/preprocessing/deduplication.py），
+#   保留它会连带把 scipy（约 30MB）打进安装包。
+
+PySide6>=6.7.0
+Pillow>=10.0.0
+opencv-python-headless>=4.8.0
+numpy>=1.24.0
+cryptography>=42.0.0
+openai>=1.30.0
+anthropic>=0.30.0
+jinja2>=3.1.0
+exifread>=3.0.0
+rawpy>=0.18.0
+openpyxl>=3.1.0
+
+# 人脸数识别（src/core/faces.py）：macOS 自带 Vision 框架，零模型、零下载。
+# 只在 macOS 装——Windows 没有这个框架；缺它时 faces.py 会整体降级为「未知」，
+# 图库的「单人 / 合影」筛选会提示不可用，其余功能不受影响。
+pyobjc-framework-Vision>=12.0; sys_platform == "darwin"
