@@ -1,4 +1,4 @@
-"""AI摄影管家 · 手机版启动入口。
+"""AI显影 · 手机版启动入口。
 
 启动后在手机浏览器访问 http://<电脑IP>:8778 即可使用。
 手机与电脑需在同一局域网（Wi-Fi）。
@@ -30,7 +30,7 @@ def _local_ip() -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="AI摄影管家 · 手机版后端")
+    parser = argparse.ArgumentParser(description="AI显影 · 手机版后端")
     parser.add_argument("--host", default="0.0.0.0", help="监听地址，默认 0.0.0.0")
     parser.add_argument("--port", type=int, default=8778, help="端口，默认 8778")
     args = parser.parse_args()
@@ -41,7 +41,7 @@ def main():
     ip = _local_ip()
     url = f"http://{ip}:{args.port}"
     print("=" * 56)
-    print("  📸 AI摄影管家 · 手机版")
+    print("  📸 AI显影 · 手机版")
     print("=" * 56)
     print(f"  电脑访问：http://127.0.0.1:{args.port}")
     print(f"  手机访问：{url}")
