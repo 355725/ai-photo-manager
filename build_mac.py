@@ -6,7 +6,7 @@
     bash make_icns.sh              # 把 logo.png 转成 macOS 图标 logo.icns
 
 前置：macOS 上已 pip install -r requirements.txt 与 pyinstaller。
-产物：dist/AI摄影管家.app （package_dmg.sh 额外产出 dist/AI摄影管家.dmg）
+产物：dist/AI显影.app （package_dmg.sh 额外产出 dist/AI显影.dmg）
 
 无 Mac 也能打包？可以——本仓库提供 GitHub Actions 工作流
 （.github/workflows/build-macos.yml），在 macOS 云主机上自动产出 .dmg。
@@ -75,7 +75,7 @@ def main():
     print("运行：", " ".join(cmd))
     subprocess.run(cmd, check=True)
     # 产物名以 spec 为准（name="AI显影"），**别在这里硬编码**——曾经硬编码成
-    # 「AI摄影管家.app」，于是构建脚本自己的提示和打包守卫都指向一个不存在的路径
+    # 「AI显影.app」，于是构建脚本自己的提示和打包守卫都指向一个不存在的路径
     # （守卫当场报「找不到 .app」才发现）。
     out_dir = os.path.join(here, "dist_new" if isolated else "dist")
     out = _find_app(out_dir)
@@ -89,7 +89,7 @@ def main():
         return 1
     if isolated:
         print("下一步：python deploy_mac.py   # 替换部署到 dist/ 与 /Applications")
-    print("首次打开：在「访达」中右键 AI摄影管家.app →「打开」→「仍要打开」。")
+    print("首次打开：在「访达」中右键 AI显影.app →「打开」→「仍要打开」。")
     return 0
 
 
