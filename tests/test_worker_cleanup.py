@@ -143,7 +143,7 @@ def test_search_wait_workers_stops_late_signals(qapp, monkeypatch):
     w = _DummyWorker(page)
     got = []
     w.done.connect(lambda x: got.append(x))
-    page._scan_worker = w
+    monkeypatch.setattr(page, "_scan_worker", w)
     monkeypatch.setattr(page, "_thumb_loader", None)
 
     page.wait_workers(100)

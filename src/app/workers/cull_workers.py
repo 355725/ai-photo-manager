@@ -442,3 +442,40 @@ class JudgeWorker(QThread):
         except Exception as e:
             logger.warning("AI 裁决失败：%s", e)
             self.failed.emit(str(e))
+
+
+class PropsLoader(QThread):
+    """后台读取照片属性（EXIF + 原始尺寸），逐张回传。
+
+    为什么必须异步：RAW 走 exifread（整段解析）+ rawpy 读文件头，单张约 0.3–1.2 秒；
+    放在主线程会让图库查看器切图、属性对话框多选时明显卡顿。
+    `photo_properties(path, meta=meta)` 复用同一份 EXIF，避免读两遍盘。
+    """
+
+    ready = Signal(int, int, list, tuple)     # token, index, rows, (w, h)
+    failed = Signal(int, int, str)            # token, index, message
+
+    def __init__(self, paths, token: int = 0, parent=None):
+        super().__init__(parent)
+        self._paths = list(paths)
+        self._token = token
+        self._stop = False
+
+    def stop(self):
+        self._stop = True
+
+    def run(self):
+        from src.core.image_io import extract_exif, photo_properties
+        for idx, path in enumerate(self._paths):
+            if self._stop:
+                return
+            try:
+                meta = extract_exif(path)
+                dims = (int(meta.get("width") or 0), int(meta.get("height") or 0))
+                rows = photo_properties(path, meta=meta)
+            except Exception as exc:
+                if not self._stop:
+                    self.failed.emit(self._token, idx, f"{type(exc).__name__}: {exc}")
+                continue
+            if not self._stop:
+                self.ready.emit(self._token, idx, rows, dims)

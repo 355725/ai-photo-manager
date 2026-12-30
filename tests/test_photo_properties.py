@@ -156,14 +156,28 @@ def qapp():
     yield app
 
 
+def _wait_props(qapp, cond, timeout=10.0):
+    """属性改为后台读取（v1.40.76）：先出占位，读完再断言。"""
+    import time
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        qapp.processEvents()
+        if cond():
+            return True
+        time.sleep(0.02)
+    return False
+
+
 def test_dialog_single(qapp, tmp_path):
     p = _jpeg_with_exif(str(tmp_path / "one.jpg"))
     dlg = PhotoPropertiesDialog([p])
     assert dlg._n == 1
+    assert _wait_props(qapp, lambda: bool(dlg._rows)), "属性应由后台线程回填"
     labels = [k for k, _ in dlg._rows]
     assert "文件名" in labels and "文件大小" in labels and "ISO" in labels
     dlg._copy_all()
     assert "ISO：400" in _clipboard_text()
+    dlg.close()
     dlg.deleteLater()
 
 
@@ -175,6 +189,8 @@ def test_dialog_multi_summary(qapp, tmp_path):
         im.save(p)
         paths.append(p)
     dlg = PhotoPropertiesDialog(paths)
+    assert _wait_props(qapp, lambda: len(dlg._rows) > 1 and all(
+        dlg._file_table.item(r, 1).text() != "读取中…" for r in range(3)))
     d = dict(dlg._rows)
     assert d["张数"] == "3 张"
     assert d["合计大小"].endswith(("B", "KB", "MB"))
@@ -183,6 +199,7 @@ def test_dialog_multi_summary(qapp, tmp_path):
     dlg._copy_all()
     txt = _clipboard_text()
     assert "张数：3 张" in txt and "逐个文件" in txt
+    dlg.close()
     dlg.deleteLater()
 
 
@@ -190,4 +207,3 @@ def test_dialog_empty_is_safe(qapp):
     dlg = PhotoPropertiesDialog([])
     assert dlg._n == 0
     dlg.deleteLater()
-
