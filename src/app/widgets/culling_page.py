@@ -33,13 +33,13 @@ from PySide6.QtWidgets import (
 from src.app.widgets.file_dialogs import pick_directory
 from src.app.widgets.flow_layout import FlowLayout, make_flow_host
 from src.app.widgets.home_page import DragDirLineEdit
-from src.app.workers.cull_workers import CullScanWorker, JudgeWorker, NlCullWorker, PreviewLoader, ThumbLoader
+from src.app.workers.cull_workers import (CullScanWorker, DirScanWorker, JudgeWorker,
+                                          NlCullWorker, PreviewLoader, ThumbLoader)
 from src.config.settings import SettingsManager
 from src.core.culling.session import KEEP, PENDING, REJECT, CullSession
 from src.core.culling.thumb_cache import ThumbCache
 from src.core.image_io import photo_properties
 from src.core.preprocessing.deduplication import DEFAULT_DEDUP_LEVEL
-from src.utils.file_utils import list_images
 from src.utils.logger import get_logger
 
 logger = get_logger()
@@ -630,6 +630,8 @@ class CullingPage(QWidget):
         self._cache = ThumbCache(size=400)
         self._token = 0
         self._scan_worker = None
+        self._dir_worker = None        # 目录枚举线程（DirScanWorker）
+        self._dir_token = 0
         self._thumb_loader = None
         self._thumb_pending = None
         self._preview_loader = None
@@ -959,16 +961,63 @@ class CullingPage(QWidget):
         if not folder or not os.path.isdir(folder):
             QMessageBox.warning(self, "选择文件夹", "请选择有效的照片文件夹。")
             return
+        if self._w_running(self._dir_worker):
+            return                       # 目录扫描已在跑，忽略重复点击
         self._settings.set_input_dir(folder)
-        try:
-            paths = list_images(folder, exclude_dirs=[os.path.join(folder, "已淘汰")])
-        except Exception as exc:
-            QMessageBox.critical(self, "扫描失败", str(exc))
+        # 枚举图片必须放后台：`list_images()` 在主线程扫大目录会假死（实测 3 万张 17.8 秒），
+        # 这里复用图库页的 DirScanWorker（iter_images + 进度 + 可取消），枚举完再启动分析线程
+        self._dir_token += 1
+        token = self._dir_token
+        worker = DirScanWorker(folder, exclude_dirs=[os.path.join(folder, "已淘汰")],
+                               token=token, parent=self)
+        worker.progress.connect(self._on_dir_progress)
+        worker.done.connect(lambda t, p, f=folder: self._on_dir_done(t, p, f))
+        worker.cancelled.connect(self._on_dir_cancelled)
+        worker.finished.connect(lambda w=worker: self._on_dir_thread_finished(w))
+        self._dir_worker = worker
+        self._progress.setVisible(True)
+        self._progress.setRange(0, 0)          # 总数未知：先当忙碌指示
+        self._status.setText("正在扫描文件夹…")
+        self._scan_btn.setEnabled(False)
+        self._stop_btn.setEnabled(True)
+        self._restore_btn.setEnabled(False)
+        worker.start()
+
+    def _on_dir_progress(self, token, found, _dirs, _current):
+        if token != self._dir_token:
+            return
+        self._status.setText(f"正在扫描文件夹…已找到 {found} 张")
+
+    def _on_dir_done(self, token, paths, folder):
+        if token != self._dir_token:
             return
         if not paths:
+            self._finish_dir_scan()
             QMessageBox.information(self, "没有照片",
                                     "该文件夹下没有受支持的图片（JPG/PNG/HEIC 之外的普通位图，或 NEF/CR2/ARW/RAF 等 RAW）。")
             return
+        self._begin_analysis(folder, paths)
+
+    def _on_dir_cancelled(self, token):
+        if token != self._dir_token:
+            return
+        self._finish_dir_scan()
+        self._status.setText("已停止扫描")
+
+    def _finish_dir_scan(self):
+        self._progress.setVisible(False)
+        self._stop_btn.setEnabled(False)
+        self._sync_restore_enabled()
+
+    def _on_dir_thread_finished(self, worker):
+        """只在线程实际停止后释放 QThread；分析线程还在跑时不要提前放开「开始」按钮。"""
+        if self._dir_worker is worker:
+            self._dir_worker = None
+            if not self._w_running(self._scan_worker):
+                self._scan_btn.setEnabled(True)
+        worker.deleteLater()
+
+    def _begin_analysis(self, folder, paths):
 
         self._session = CullSession(root=folder)
         self._group_filter = None
@@ -1002,9 +1051,10 @@ class CullingPage(QWidget):
         self._scan_worker.start()
 
     def _stop_scan(self):
-        if self._scan_worker:
-            self._scan_worker.stop()
-            self._stop_btn.setEnabled(False)
+        for w in (self._scan_worker, self._dir_worker):
+            if self._w_running(w):
+                w.stop()
+        self._stop_btn.setEnabled(False)
 
     def _on_scan_progress(self, _stage, cur, total, msg):
         self._progress.setMaximum(max(1, total))
@@ -1518,8 +1568,8 @@ class CullingPage(QWidget):
         # _nl_worker（AI 指挥官）也必须算进来：否则它在跑时关窗会跳过
         # wait_workers，QThread 被中途销毁而崩溃（wait_workers 已列它，is_running 漏了）。
         return any(self._w_running(w) for w in
-                   (self._scan_worker, self._thumb_loader, self._preview_loader,
-                    getattr(self, "_nl_worker", None)))
+                   (self._dir_worker, self._scan_worker, self._thumb_loader,
+                    self._preview_loader, getattr(self, "_nl_worker", None)))
 
     def wait_workers(self, timeout_ms: int = 10000) -> bool:
         """请求停止可中断任务并等待所有线程退出，避免关闭时销毁运行中的 QThread。"""
@@ -1527,7 +1577,7 @@ class CullingPage(QWidget):
         self._thumb_pending = None
         self._preview_pending = None
         # _nl_worker（一句话检索）原来没列进来，收尾时会漏掉
-        workers = (self._scan_worker, self._thumb_loader,
+        workers = (self._dir_worker, self._scan_worker, self._thumb_loader,
                    self._preview_loader, self._nl_worker)
         for w in workers:
             if self._w_running(w):

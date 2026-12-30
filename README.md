@@ -2,7 +2,7 @@
 
 本地优先的照片管理与智能选片工作台。照片只存本机，浏览、标记、检索、选片、视觉评分、报告与导出全部围绕本地文件夹完成；接口密钥存于系统钥匙串或本地加密文件。
 
-当前版本 **v1.40.73** · 自动化测试 **809 项全部通过**
+当前版本 **v1.40.74** · 自动化测试 **815 项全部通过**
 
 ![徽标](src/assets/logo.png)
 
@@ -38,7 +38,7 @@ python -m src.main
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                 # 809 passed
+python -m pytest -q                 # 815 passed
 python build_mac.py --isolated --no-clean   # macOS 产物 dist/AI显影.app
 ```
 

@@ -15,9 +15,17 @@ def _plist_path() -> Path:
 
 
 def _app_bundle() -> Path:
-    """主程序 .app 位置：打包环境取自身 bundle；开发环境取 dist 产物。"""
+    """主程序 .app 位置：打包环境取自身 bundle；开发环境取 dist 产物。
+
+    打包环境 `sys.executable` = `<App>.app/Contents/MacOS/<可执行名>`，必须**上三级**
+    才是 .app；只上两级会得到 `Contents`，写进 plist 后 `open -a` 会报
+    "cannot be opened because its executable is missing"——开机自启静默失效（实测踩过）。
+    """
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent.parent
+        app = Path(sys.executable).parent.parent.parent
+        if app.suffix != ".app":
+            raise FileNotFoundError(f"无法定位应用包（不是 .app）：{app}")
+        return app
     return Path.cwd() / "dist" / "AI显影.app"
 
 

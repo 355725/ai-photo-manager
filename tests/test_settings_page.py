@@ -131,16 +131,24 @@ def test_autostart_toggle(tmp_path, monkeypatch):
     import os
     from src.utils import autostart
     monkeypatch.setenv("HOME", str(tmp_path))
+    # 不碰真实 launchd：launchctl 调用换成记录器
+    calls = []
+    monkeypatch.setattr(autostart.subprocess, "run",
+                        lambda *a, **k: calls.append(a[0]))
     # 开发环境 bundle 取 dist/AI显影.app——测试里直接指定
     monkeypatch.setattr(autostart, "_app_bundle", lambda: tmp_path / "AI显影.app")
     (tmp_path / "AI显影.app").mkdir()
     assert autostart.is_enabled() is False
     autostart.set_enabled(True)
     plist = tmp_path / "Library" / "LaunchAgents" / autostart.PLIST_NAME
-    assert plist.exists() and "RunAtStart" in plist.read_text(encoding="utf-8")
+    assert plist.exists()
+    text = plist.read_text(encoding="utf-8")
+    assert "RunAtStart" in text
+    assert f"<string>{tmp_path / 'AI显影.app'}</string>" in text, "plist 必须指向 .app 本体"
     assert autostart.is_enabled() is True
     autostart.set_enabled(False)
     assert autostart.is_enabled() is False
+    assert calls and all(c[0] == "/bin/launchctl" for c in calls)
 
 
 def test_preview_and_window_remember_persist(qapp):
@@ -165,3 +173,52 @@ def test_window_size_roundtrip(qapp):
     s.set_window_size(1200, 760)
     assert s.get_window_size() == (1200, 760)
     s.set_window_size("", 0) if False else None
+
+
+def test_version_fallback_matches_spec():
+    """兜底版本号必须与 build_mac.spec 一致。
+
+    frozen 下 Info.plist 读取失败时「关于」页会显示 `_FALLBACK`；它一旦漂移
+    （曾长期停在 1.40.47）就会显示旧版本。发版时两处一起改。
+    """
+    import re
+    from pathlib import Path
+
+    from src.utils import app_info
+
+    spec = Path(app_info.__file__).resolve().parents[2] / "build_mac.spec"
+    m = re.search(r'"CFBundleShortVersionString":\s*"([\d.]+)"',
+                  spec.read_text(encoding="utf-8"))
+    assert m, "build_mac.spec 里找不到 CFBundleShortVersionString"
+    assert m.group(1) == app_info._FALLBACK, (
+        f"_FALLBACK={app_info._FALLBACK} 与 spec={m.group(1)} 不一致")
+
+
+def test_autostart_bundle_path_in_frozen_mode(tmp_path, monkeypatch):
+    """打包环境 sys.executable 在 .app/Contents/MacOS/ 下，必须上三级才得到 .app。
+
+    只上两级会写成 Contents → `open -a` 报 "executable is missing"，
+    开机自启静默失效（实测踩过）。
+    """
+    from src.utils import autostart
+
+    app = tmp_path / "AI显影.app"
+    exe = app / "Contents" / "MacOS" / "AI显影"
+    exe.parent.mkdir(parents=True)
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr(autostart.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(autostart.sys, "executable", str(exe))
+    assert autostart._app_bundle() == app
+
+
+def test_autostart_rejects_non_app_bundle(tmp_path, monkeypatch):
+    """解析结果不是 .app 时必须报错，而不是写出一条启动不了的 plist。"""
+    from src.utils import autostart
+
+    exe = tmp_path / "plain" / "Contents" / "MacOS" / "AI显影"
+    exe.parent.mkdir(parents=True)
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr(autostart.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(autostart.sys, "executable", str(exe))
+    with pytest.raises(FileNotFoundError):
+        autostart._app_bundle()
