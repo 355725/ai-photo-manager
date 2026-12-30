@@ -20,7 +20,7 @@ from src.utils.secret_store import (
 
 class SettingsManager:
     def __init__(self):
-        self._qs = QSettings("AIStudio", "AI摄影管家")
+        self._qs = QSettings("AIStudio", "AI显影")
         self._key_tag = "api_key_enc"
         self._model_tag = "model_id"
         self._override_tag = "model_override"
