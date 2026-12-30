@@ -17,7 +17,7 @@ from src.utils.logger import get_logger
 
 logger = get_logger()
 
-_APP = "AI摄影管家"          # 数据目录沿用旧名，避免分裂成两份缓存
+_APP = "AI显影"          # 数据目录沿用旧名，避免分裂成两份缓存
 _STORE_NAME = "gps_cache.json"
 
 # AI 评分里已存在的类别（与 response_parser.CATEGORY_VALUES 对齐）
