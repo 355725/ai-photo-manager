@@ -143,9 +143,97 @@ def test_search_wait_workers_stops_late_signals(qapp, monkeypatch):
     w = _DummyWorker(page)
     got = []
     w.done.connect(lambda x: got.append(x))
-    monkeypatch.setattr(page, "_scan_worker", w)
+    page._scan_worker = w
     monkeypatch.setattr(page, "_thumb_loader", None)
 
     page.wait_workers(100)
     w.done.emit("late")
     assert got == [], "搜索页收尾后仍投递信号"
+
+
+class _FakeRunning:
+    """假装一直在跑的线程：只实现 isRunning/wait/stop，不带 Qt 信号。"""
+
+    def __init__(self):
+        self.waited = 0
+        self.stopped = False
+
+    def isRunning(self):
+        return True
+
+    def wait(self, ms):
+        self.waited += 1
+        return True
+
+    def stop(self):
+        self.stopped = True
+
+
+def test_home_is_busy_and_wait_covers_dna_worker(qapp):
+    """首页「影像人格档案」线程原来不在关窗收尾名单里 → 跑着关窗会销毁运行中的 QThread。"""
+    from src.app.widgets.home_page import HomePage
+
+    page = HomePage()
+    fake = _FakeRunning()
+    page._dna_worker = fake
+    assert page.is_busy() is True, "档案线程在跑时必须算忙"
+    assert page.wait_workers(100) is True
+    assert fake.waited == 1
+    assert page._dna_worker is None
+    page.deleteLater()
+
+
+def test_home_wait_workers_disconnects_late_signals(qapp):
+    from src.app.widgets.home_page import HomePage
+
+    page = HomePage()
+    w = _DummyWorker(page)
+    got = []
+    w.done.connect(lambda x: got.append(x))
+    page._dna_worker = w
+    page.wait_workers(100)
+    w.done.emit("late")
+    assert got == [], "档案线程没断信号"
+    page._dna_worker = None
+    page.deleteLater()
+
+
+def test_settings_page_is_busy_and_wait_covers_ping(qapp):
+    """设置页是主窗口里的页面，关主窗口不会触发它的 closeEvent → 必须由主窗口统一问。"""
+    from src.app.widgets.settings_page import SettingsPage
+
+    page = SettingsPage()
+    fake = _FakeRunning()
+    page._ping_worker = fake
+    assert page.is_busy() is True, "自检线程在跑时必须算忙"
+    assert page.wait_workers(100) is True
+    assert fake.waited == 1
+    assert page._ping_worker is None
+    page.close()
+
+
+def test_prompt_edit_is_busy_covers_result_thumbs(qapp):
+    """提示词页结果缩略图线程（一张一个）在跑时也必须算忙——原来只看 _worker。"""
+    from src.app.widgets.prompt_edit_page import PromptEditPage
+    from src.config.settings import SettingsManager
+
+    page = PromptEditPage(SettingsManager())
+    assert page.is_busy() is False
+    fake = _FakeRunning()
+    page._res_thumb_workers = [fake]
+    assert page.is_busy() is True, "结果缩略图线程在跑时必须算忙"
+    page._res_thumb_workers = []
+    page.deleteLater()
+
+
+def test_main_window_close_covers_all_pages():
+    """关窗前的忙判断/等待必须覆盖首页档案、设置页自检、提示词页缩略图线程。"""
+    from pathlib import Path
+
+    import src.app.main_window as mw
+
+    src = Path(mw.__file__).read_text(encoding="utf-8")
+    for needle in ("self._home.is_busy()", "self._home.wait_workers(",
+                   "self._prompt_edit.is_busy()",
+                   "self._settings_page.is_busy()", "self._settings_page.wait_workers("):
+        assert needle in src, f"closeEvent 缺少 {needle}"

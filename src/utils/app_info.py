@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-_FALLBACK = "1.40.74"
+_FALLBACK = "1.40.76"
 
 
 def app_version() -> str:
