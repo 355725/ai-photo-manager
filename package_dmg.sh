@@ -6,7 +6,7 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
 
-APP_NAME="AI摄影管家"
+APP_NAME="AI显影"
 APP_PATH="dist/$APP_NAME.app"
 DMG_NAME="$APP_NAME.dmg"
 DMG_PATH="dist/$DMG_NAME"
