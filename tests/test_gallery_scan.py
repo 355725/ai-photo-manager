@@ -229,11 +229,11 @@ def test_open_folder_invalid_dir_warns_and_does_not_start_worker(qapp, monkeypat
 # 归档目录必须被跳过（回归：实测「自己吃自己」bug）
 # --------------------------------------------------------------------------- #
 def test_archive_dirs_are_skipped_by_default_name(tmp_path):
-    """输出目录默认命名 AI摄影管家_<时间戳>，必须跳过——否则下次运行会把
+    """输出目录默认命名 AI显影_<时间戳>，必须跳过——否则下次运行会把
     上一次的归档副本当新照片重新分析（并白花一次 API 钱）。"""
     root = str(tmp_path)
     _mk(os.path.join(root, "real.jpg"))
-    out = os.path.join(root, "AI摄影管家_20260816_193332")
+    out = os.path.join(root, "AI显影_20260816_193332")
     _mk(os.path.join(out, "精选", "picked.jpg"))
     _mk(os.path.join(out, "废片", "bad.jpg"))
     _mk(os.path.join(out, "精选", "子目录", "nested.jpg"))
@@ -260,10 +260,10 @@ def test_archive_dir_skipped_after_rename_via_marker(tmp_path):
 
 
 def test_named_like_archive_but_without_marker_is_still_skipped(tmp_path):
-    """AI摄影管家_* 命名的老归档（无标记）也必须跳过。"""
+    """AI显影_* 命名的老归档（无标记）也必须跳过。"""
     root = str(tmp_path)
     _mk(os.path.join(root, "a.jpg"))
-    _mk(os.path.join(root, "AI摄影管家_精评", "x.jpg"))
+    _mk(os.path.join(root, "AI显影_精评", "x.jpg"))
     assert {os.path.basename(p) for p in list_images(root)} == {"a.jpg"}
 
 
