@@ -1,0 +1,491 @@
+/* AI显影 — Apple HIG 中性暗房主题（v6）
+
+   依据 dickwu/apple-design-skill（Apple HIG 知识库）重设计。
+   色值来源标注：[Apple text] = HIG 原文数值；[Computed] = 按规范计算；
+   [Skill] = tokens.md 的 skill suggestion。
+
+   为什么放弃上一版「深蓝暗房+琥珀」（按 HIG 审计结论）：
+   1. 照片后期软件背景必须中性、不能偏色——蓝黑底会让照片显得偏暖偏灰，
+   干扰修图判断。Lightroom/Photos 全部用中性灰阶。这正是 HIG dark-mode.md
+   「让 UI 退后、聚焦内容」的正确实现。
+   2. 蓝色分层过重，UI 抢了照片的戏。
+   3. HIG 主张单一强调色；琥珀+蓝双强调 competing for attention。
+
+   v6 token（语义名对齐 tokens.md，dark appearance）：
+     窗口底   --bg          #1C1C1E  [Apple] secondarySystemBackground dark
+     侧栏     --bg-sidebar  #161618  [Skill] 侧栏比窗口暗一档（macOS 惯例）
+     卡片     --bg-elevated #2C2C2E  [Apple] systemGray5 dark（elevated 层）
+     控件填充 --fill        #3A3A3C  [Apple] systemGray4 dark
+     控件悬停 --fill-hover  #48484A  [Apple] systemGray3 dark
+     分隔线   --separator   #38383A  [Apple] separator dark ≈ rgba(84,84,88,0.6) 实化
+     文本主   --label       #FFFFFF  [Apple] label dark
+     文本次   --label-2     rgba(235,235,245,160) [Apple] secondaryLabel dark(60%)
+     文本三级 --label-3     rgba(235,235,245,105) [Apple] tertiaryLabel dark(≈40%)
+     强调     --accent      #0A84FF  [Apple] systemBlue dark
+     主按钮底 --accent-fill #0974DF  [Computed] 白字 ≥4.5:1（tokens.md）
+     破坏     --red         #FF453A  [Apple] systemRed dark
+     成功     --green       #30D158  [Apple] systemGreen dark
+     星标金   #FFD54A（语义色：收藏/评分，非强调色，保留）
+
+   圆角 [Skill tokens.md]：控件 10 / 卡片 14 / 大面板 22。
+   字号：13px 正文（macOS 默认 [Apple typography]）、12/11 次级、20px 标题。
+   间距沿用 4 的倍数。
+
+   ⚠️ 换色板必须同步改 src/app 下内联 setStyleSheet 的硬编码色值，
+   否则会出现「补丁感」。tests/test_theme_qss.py 守着。 */
+
+QWidget {
+    background-color: #1C1C1E;
+    color: #FFFFFF;
+    font-family: -apple-system, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+}
+QLabel { background: transparent; }
+QFrame { border: none; }
+
+/* ---------- 侧栏 ---------- */
+#sidebar {
+    background-color: #161618;
+    border-right: 1px solid #38383A;
+}
+#appTitle {
+    font-size: 20px;
+    font-weight: 600;
+    color: #FFFFFF;
+    background: transparent;
+}
+#appSub {
+    font-size: 12px;
+    font-weight: 400;
+    color: rgba(235, 235, 245, 130);
+    background: transparent;
+}
+#sideFooter {
+    font-size: 12px;
+    color: rgba(235, 235, 245, 105);
+    background: transparent;
+    padding: 6px 8px;
+}
+#sidebarNav {
+    background: transparent;
+    border: none;
+    outline: 0;
+    padding: 0 8px;
+    font-size: 14px;
+}
+/* 选中态由 _NavItem 自绘，这里把 item 自身内容清空，避免叠出双背景 */
+#sidebarNav::item {
+    border: none;
+    background: transparent;
+    outline: 0;
+    padding: 0;
+    margin: 0;
+}
+#sidebarNav::item:selected { background: transparent; }
+#sidebarNav::item:focus { outline: 0; border: none; }
+
+#pageTitle {
+    font-size: 20px;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+#pageSub { color: rgba(235, 235, 245, 160); font-size: 12px; }
+
+/* ---------- 面板与卡片：elevated 灰面 + 分隔线，无装饰条 ---------- */
+QWidget#cardPanel {
+    background-color: #2C2C2E;
+    border: 1px solid #38383A;
+    border-radius: 14px;
+}
+QLabel#groupTitle {
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+}
+QListWidget#groupList,
+QListWidget#historyList,
+QListWidget#compareStrip {
+    background-color: #232325;
+    border: 1px solid #38383A;
+    border-radius: 14px;
+}
+QListWidget#groupList { padding: 6px 0; }
+/* 选片页左栏：「相似组」列表放进卡片后不再自带深色面与边框（避免卡片里套一个框） */
+QWidget#cardPanel QListWidget#groupList {
+    background-color: transparent;
+    border: none;
+}
+QListWidget#compareStrip { padding: 6px; }
+QLabel#previewSurface {
+    background-color: #000000;
+    border: 1px solid #38383A;
+    border-radius: 14px;
+    color: rgba(235, 235, 245, 130);
+}
+
+/* ---------- 列表：选中 = accent 蓝底白字（macOS 惯例）---------- */
+QListWidget {
+    background-color: transparent;
+    border: none;
+    outline: 0;
+    font-size: 13px;
+}
+QListWidget::item {
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: rgba(235, 235, 245, 220);
+    margin: 2px 6px;
+}
+QListWidget::item:hover { background-color: #3A3A3C; }
+QListWidget::item:selected {
+    background-color: #0A84FF;
+    color: #FFFFFF;
+}
+QListWidget::item:focus { outline: 0; }
+
+/* ---------- 图库照片墙 ---------- */
+QListWidget#galleryGrid::item {
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+}
+QListWidget#galleryGrid::item:hover { background: rgba(255, 255, 255, 0.10); }
+QListWidget#galleryGrid::item:selected {
+    background: rgba(10, 132, 255, 0.28);
+    border: 2px solid #0A84FF;
+}
+
+/* ---------- 按钮：中性填充（HIG buttons.md dark 惯例）---------- */
+QPushButton, QToolButton {
+    background-color: #3A3A3C;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 10px;
+    padding: 9px 18px;
+    color: #FFFFFF;
+}
+QPushButton:hover, QToolButton:hover { background-color: #48484A; }
+QPushButton:focus, QToolButton:focus { border: 1px solid #0A84FF; }
+QPushButton:default { background-color: #0974DF; border: 1px solid #0974DF; }
+QPushButton:default:hover { background-color: #0A84FF; }
+QPushButton:default:pressed { background-color: #0060C0; }
+QPushButton:pressed, QToolButton:pressed { background-color: #2C2C2E; }
+QPushButton:disabled, QToolButton:disabled {
+    background-color: #2C2C2E;
+    color: rgba(235, 235, 245, 80);
+    border-color: #38383A;
+}
+QToolButton { padding: 7px 10px; }
+QToolButton:checked {
+    background-color: rgba(10, 132, 255, 0.24);
+    color: #6CB8FF;
+    border-color: #0A84FF;
+}
+
+#primaryBtn {
+    background-color: #0974DF;
+    border: 1px solid #0974DF;
+    color: #FFFFFF;
+    font-weight: 600;
+    padding: 9px 20px;
+    font-size: 14px;
+    border-radius: 10px;
+}
+#primaryBtn:hover { background-color: #0A84FF; }
+#primaryBtn:focus { border: 1px solid #6CB8FF; }
+#primaryBtn:pressed { background-color: #0060C0; }
+#primaryBtn:disabled { background-color: #2C2C2E; color: rgba(235, 235, 245, 80); border-color: #2C2C2E; }
+#settingsBtn {
+    background-color: transparent;
+    border: 1px solid #48484A;
+    color: rgba(235, 235, 245, 220);
+    border-radius: 10px;
+    padding: 9px 18px;
+}
+#settingsBtn:hover {
+    background-color: #3A3A3C;
+    border-color: #0A84FF;
+    color: #FFFFFF;
+}
+#modelStatus { color: rgba(235, 235, 245, 160); font-size: 12px; background: transparent; }
+
+/* ---------- 输入控件 ---------- */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox,
+QTextEdit, QPlainTextEdit, QDateTimeEdit, QDateEdit, QTimeEdit {
+    min-height: 24px;
+    background-color: #2C2C2E;
+    border: 1px solid #38383A;
+    border-radius: 10px;
+    padding: 6px 10px;
+    color: #FFFFFF;
+    selection-background-color: #0A84FF;
+    selection-color: #FFFFFF;
+}
+/* 输入控件 padding 沿用：ComboBox 常被压矮，加大 padding 会把文字挤出 */
+QSpinBox#topSpin { padding: 6px 32px 6px 10px; }
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover,
+QTextEdit:hover, QPlainTextEdit:hover { border-color: #48484A; }
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+QTextEdit:focus, QPlainTextEdit:focus { border-color: #0A84FF; }
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled,
+QTextEdit:disabled, QPlainTextEdit:disabled {
+    color: rgba(235, 235, 245, 105);
+    background-color: #232325;
+}
+/* 设置页分组卡片内的输入控件：卡片底 #2C2C2E，输入凹槽用更深一档的窗口底色
+   （HIG dark 分组列表里文本框比组背景更暗），才有「可编辑」的层次；
+   悬停/聚焦边框沿用上面的通用规则。 */
+QWidget#settingsCard QLineEdit,
+QWidget#settingsCard QComboBox,
+QWidget#settingsCard QPlainTextEdit,
+QWidget#settingsCard QTextEdit { background-color: #1C1C1E; }
+QComboBox::drop-down { border: none; width: 24px; }
+QComboBox::down-arrow {
+    image: url(__ICON_DIR__/chevron-down.png);
+    width: 16px; height: 16px;
+}
+QComboBoxPrivateContainer {
+    border: 1px solid #48484A;
+    border-radius: 10px;
+    background-color: #2C2C2E;
+}
+QComboBox QAbstractItemView {
+    background-color: #2C2C2E;   /* 必须不透明：容器 QSS 背景在 macOS 原生弹窗上不生效，
+                                    transparent 会让菜单透出后面的照片（无背景底） */
+    border: none;
+    outline: 0;
+    padding: 4px;
+    min-width: 220px;
+    selection-background-color: #0A84FF;
+    selection-color: #FFFFFF;
+}
+QComboBox QAbstractItemView::item {
+    padding: 6px 10px;
+    border-radius: 6px;
+    min-height: 22px;
+}
+
+/* SpinBox 一体式 +/− */
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    width: 24px;
+    background-color: #3A3A3C;
+    border: none;
+    border-left: 1px solid #38383A;
+}
+QSpinBox::up-button, QDoubleSpinBox::up-button {
+    subcontrol-position: top right;
+    border-top-right-radius: 10px;
+}
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-position: bottom right;
+    border-bottom-right-radius: 10px;
+}
+QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
+    background-color: #48484A;
+}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(__ICON_DIR__/chevron-up.png);
+    width: 12px; height: 12px;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(__ICON_DIR__/chevron-down.png);
+    width: 12px; height: 12px;
+}
+QSpinBox#topSpin { border-radius: 10px; font-weight: 500; min-height: 20px; }
+
+/* ---------- 滑块 ---------- */
+QSlider { background: transparent; }
+QSlider::groove:horizontal {
+    height: 4px;
+    background: #48484A;
+    border-radius: 2px;
+}
+QSlider::sub-page:horizontal { background: #0A84FF; border-radius: 2px; }
+QSlider::add-page:horizontal { background: #48484A; border-radius: 2px; }
+QSlider::handle:horizontal {
+    width: 14px;
+    height: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+    background: #EBEBF5;
+    border: none;
+}
+QSlider::handle:horizontal:hover { background: #EBEBF5; }
+QSlider::handle:horizontal:pressed { background: #C7C7CC; }
+QSlider::groove:vertical { width: 4px; background: #48484A; border-radius: 2px; }
+QSlider::sub-page:vertical { background: #0A84FF; border-radius: 2px; }
+QSlider::handle:vertical {
+    width: 14px;
+    height: 14px;
+    margin: 0 -5px;
+    border-radius: 7px;
+    background: #EBEBF5;
+    border: none;
+}
+
+/* ---------- 勾选 / 单选 ---------- */
+QCheckBox, QRadioButton {
+    spacing: 10px;
+    color: rgba(235, 235, 245, 220);
+    background: transparent;
+}
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #48484A;
+    background-color: #2C2C2E;
+}
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: #0A84FF; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+    background-color: #0A84FF;
+    border-color: #0A84FF;
+}
+/* QSS 设背景后原生勾不画了（实测纯蓝方块），用自绘白色指示图 */
+QCheckBox::indicator:checked { image: url(__ICON_DIR__/check.png); }
+QCheckBox::indicator:indeterminate {
+    background-color: #0A84FF;
+    border-color: #0A84FF;
+    image: url(__ICON_DIR__/dash.png);
+}
+QRadioButton::indicator:checked { image: url(__ICON_DIR__/dot.png); }
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
+    background-color: #232325;
+    border-color: #38383A;
+}
+QCheckBox:disabled, QRadioButton:disabled { color: rgba(235, 235, 245, 105); }
+
+/* ---------- 分组框 ---------- */
+QGroupBox {
+    background-color: transparent;
+    border: 1px solid #38383A;
+    border-radius: 14px;
+    margin-top: 14px;
+    padding: 14px 12px 10px;
+    font-size: 13px;
+    color: rgba(235, 235, 245, 220);
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 12px;
+    padding: 0 6px;
+    color: rgba(235, 235, 245, 160);
+    background-color: #1C1C1E;
+}
+
+/* ---------- 进度条 ---------- */
+QProgressBar {
+    background-color: #3A3A3C;
+    border: none;
+    border-radius: 3px;
+    height: 6px;
+    text-align: center;
+    color: #FFFFFF;
+    font-size: 11px;
+}
+QProgressBar::chunk { background-color: #0A84FF; border-radius: 3px; }
+QProgressBar:disabled { color: rgba(235, 235, 245, 105); }
+
+/* ---------- 分割线 / 滚动区域 ---------- */
+QSplitter::handle { background-color: transparent; }
+QSplitter::handle:hover { background-color: #38383A; }
+QScrollArea { background: transparent; border: none; }
+QScrollArea::widget { background: transparent; }
+
+/* ---------- 表格 ---------- */
+QTableWidget, QTableView, QTreeView {
+    background-color: #232325;
+    alternate-background-color: #2C2C2E;
+    border: 1px solid #38383A;
+    border-radius: 14px;
+    gridline-color: #38383A;
+    color: #FFFFFF;
+    outline: 0;
+}
+QTableWidget::item, QTreeView::item { padding: 9px; border-radius: 6px; }
+QTableWidget::item:hover, QTreeView::item:hover { background-color: #3A3A3C; }
+QTableWidget::item:selected, QTreeView::item:selected {
+    background-color: #0A84FF;
+    color: #FFFFFF;
+}
+QHeaderView::section {
+    background-color: #232325;
+    color: rgba(235, 235, 245, 160);
+    border: none;
+    border-bottom: 1px solid #38383A;
+    padding: 9px;
+    font-weight: 600;
+}
+QHeaderView::section:hover { color: #FFFFFF; }
+QTableWidget QTableCornerButton::section { background-color: #232325; border: none; }
+
+/* ---------- Tab / 对话框 / 菜单 / 提示 ---------- */
+QTabWidget::pane {
+    border: 1px solid #38383A;
+    border-radius: 14px;
+    background-color: #232325;
+    top: -1px;
+}
+QTabBar::tab {
+    background-color: transparent;
+    color: rgba(235, 235, 245, 160);
+    padding: 10px 18px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+}
+QTabBar::tab:hover { color: #FFFFFF; }
+QTabBar::tab:selected { color: #FFFFFF; border-bottom: 2px solid #0A84FF; }
+QTabBar::tab:disabled { color: rgba(235, 235, 245, 105); }
+QMessageBox, QDialog { background-color: #2C2C2E; }
+QMenu {
+    background-color: #2C2C2E;
+    border: 1px solid #48484A;
+    border-radius: 10px;
+    padding: 6px;
+}
+QMenu::item { padding: 7px 16px; border-radius: 6px; color: #FFFFFF; }
+QMenu::item:selected { background-color: #0A84FF; color: #FFFFFF; }
+QMenu::item:disabled { color: rgba(235, 235, 245, 105); }
+QMenu::separator { height: 1px; background: #38383A; margin: 4px 8px; }
+/* 子菜单指示箭头：原生箭头深色下不可见（与下拉框同坑），自绘 */
+QMenu::right-arrow {
+    image: url(__ICON_DIR__/chevron-right.png);
+    width: 14px; height: 14px;
+    margin-right: 6px;
+}
+QToolTip {
+    background-color: #3A3A3C;
+    color: #FFFFFF;
+    border: 1px solid #48484A;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+}
+QStatusBar { background: transparent; color: rgba(235, 235, 245, 160); font-size: 12px; }
+QStatusBar::item { border: none; }
+
+/* ---------- 滚动条：macOS 式细条覆盖 ---------- */
+QScrollBar:vertical { background: transparent; width: 9px; margin: 2px; }
+QScrollBar::handle:vertical {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 4px;
+    min-height: 32px;
+}
+QScrollBar::handle:vertical:hover { background: rgba(255, 255, 255, 0.35); }
+QScrollBar::handle:vertical:pressed { background: rgba(255, 255, 255, 0.45); }
+QScrollBar:horizontal { background: transparent; height: 9px; margin: 2px; }
+QScrollBar::handle:horizontal {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 4px;
+    min-width: 32px;
+}
+QScrollBar::handle:horizontal:hover { background: rgba(255, 255, 255, 0.35); }
+QScrollBar::handle:horizontal:pressed { background: rgba(255, 255, 255, 0.45); }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
