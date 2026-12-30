@@ -9,7 +9,7 @@
    747→863 字节、`gps_cache.json` 13066→13368 字节）。
 
 所以 conftest 的隔离是「进程级常驻 + 每测试换目录」。本文件守住这份清单：
-将来谁新增一个往 `~/Library/Application Support/AI摄影管家` 写缓存的模块，
+将来谁新增一个往 `~/Library/Application Support/AI显影` 写缓存的模块，
 这里会立刻失败，提醒把它加进 conftest 的重定向列表。
 """
 import os
@@ -21,7 +21,7 @@ from src.core import (faces, gallery_meta, keyword_tree, photo_marks, shoot_time
                       virtual_albums, work_meta)
 from src.core.ai import score_cache, tagger
 
-REAL_DIR = os.path.expanduser("~/Library/Application Support/AI摄影管家")
+REAL_DIR = os.path.expanduser("~/Library/Application Support/AI显影")
 
 
 def test_json_stores_are_redirected():
