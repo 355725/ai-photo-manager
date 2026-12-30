@@ -1,6 +1,6 @@
-# AI 摄影管家 · macOS 打包指南
+# AI显影 · macOS 打包指南
 
-本文档说明如何把 **Windows 桌面版 AI 摄影管家** 改造成 macOS 可运行的
+本文档说明如何把 **Windows 桌面版 AI显影** 改造成 macOS 可运行的
 `.app` / `.dmg`。所有 AI 功能（图片导入、AI 视觉评分、Top10 推荐、Lightroom
 修图建议、报告生成）与 Windows 版完全一致，代码层面已最大程度复用。
 
@@ -52,18 +52,18 @@ bash make_icns.sh
 ### 1.3 构建 .app
 ```bash
 python3 build_mac.py
-# 产物：dist/AI摄影管家.app
+# 产物：dist/AI显影.app
 ```
 
 ### 1.4 （可选）打包成 .dmg 便于分发
 ```bash
 bash package_dmg.sh
-# 产物：dist/AI摄影管家.dmg（内含「前往 Applications」快捷方式）
+# 产物：dist/AI显影.dmg（内含「前往 Applications」快捷方式）
 ```
 
 ### 1.5 首次运行
 `.app` 未签名时，macOS 会拦截。两种打开方式：
-- **右键** `AI摄影管家.app` → 「打开」→ 在弹窗点「仍要打开」；
+- **右键** `AI显影.app` → 「打开」→ 在弹窗点「仍要打开」；
 - 或「系统设置 → 隐私与安全性」底部点「仍要打开」。
 
 ### 1.6 （可选）签名 + 公证（对外分发必备）
@@ -72,12 +72,12 @@ bash package_dmg.sh
 codesign --force --options runtime \
   --entitlements macos/entitlements.plist \
   --sign "Developer ID Application: <你的证书名>" \
-  dist/AI摄影管家.app
+  dist/AI显影.app
 
 # 公证（需 Apple ID 与 app-specific 密码）
-xcrun notarytool submit dist/AI摄影管家.dmg \
+xcrun notarytool submit dist/AI显影.dmg \
   --apple-id <邮箱> --password <app专用密码> --team-id <团队ID> --wait
-xcrun stapler staple dist/AI摄影管家.dmg
+xcrun stapler staple dist/AI显影.dmg
 ```
 
 ---
@@ -105,7 +105,7 @@ xcrun stapler staple dist/AI摄影管家.dmg
 | 修改/审查全部 Python 源码 | ✅ 可以（本文所有代码改动已在 Windows 完成并测试） |
 | 运行 `pytest` 验证逻辑 | ✅ 可以（需本地 venv） |
 | 语法检查 / 代码审查 | ✅ 可以 |
-| 生成 `AI摄影管家.app` / `.dmg` | ❌ **不行**（PyInstaller 不能跨平台打包） |
+| 生成 `AI显影.app` / `.dmg` | ❌ **不行**（PyInstaller 不能跨平台打包） |
 | 生成 `logo.icns` | ❌ 需 macOS 的 `iconutil`（或在 Mac 上跑 make_icns.sh） |
 
 **结论**：代码与脚本都已就绪，最后的「`.app`/`.dmg` 构建」必须在
@@ -129,7 +129,7 @@ xcrun stapler staple dist/AI摄影管家.dmg
 - [x] 「分析完成后自动关机」：Windows 调用 `shutdown`，可「取消关机」
 
 ### macOS 功能（新增，需在 Mac 上验证）
-- [ ] `python3 build_mac.py` 成功生成 `dist/AI摄影管家.app`
+- [ ] `python3 build_mac.py` 成功生成 `dist/AI显影.app`
 - [ ] 首次右键「打开」可绕过 Gatekeeper 启动（未签名场景）
 - [ ] 主窗口布局正常，Retina 屏下文字/图标清晰不模糊
 - [ ] 菜单栏 / 窗口风格符合 macOS 原生观感
