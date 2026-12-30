@@ -1,4 +1,4 @@
-"""AI摄影管家 · 手机版后端（Flask）。
+"""AI显影 · 手机版后端（Flask）。
 
 复用桌面版全部核心逻辑（src/core + AnalysisController），通过 HTTP API 对外
 提供服务，手机浏览器访问即可使用。功能与桌面版同等：
