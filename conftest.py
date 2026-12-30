@@ -14,13 +14,13 @@ worker（ShootTimeLoader / GpsLoader）会在撤销**之后**才落盘 → 又�
 所以隔离必须是：
 1. **进程级常驻、不随测试撤销**（晚到的 worker 也只会写临时目录）；
 2. **每个测试换一个空目录**（测试之间互不看见对方的落盘数据）；
-3. 覆盖**所有**会把数据写进 `~/Library/Application Support/AI摄影管家` 的模块
+3. 覆盖**所有**会把数据写进 `~/Library/Application Support/AI显影` 的模块
    （不止当初那三个）：shoot_time / photo_marks / faces / virtual_albums /
    gallery_meta(GPS) / work_meta / tagger / keyword_tree / score_cache，
    外加 QSettings。漏一个就会污染用户数据，`tests/test_isolation.py` 守着这条。
 
 钥匙串默认**禁用**（连读都不读）；唯一例外是 `tests/test_secret_store.py`，
-它把自己的一次性条目名（`AI摄影管家-pytest` / `pytest-api-key`）patch 好，
+它把自己的一次性条目名（`AI显影-pytest` / `pytest-api-key`）patch 好，
 不碰用户真实条目，因此放行。
 """
 import os
