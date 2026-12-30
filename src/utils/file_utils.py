@@ -202,28 +202,25 @@ def list_images(folder: str, exclude_dirs: Sequence[str] = ()):
 # --------------------------------------------------------------------------- #
 # 归档目录识别：防止「自己吃自己」
 # --------------------------------------------------------------------------- #
-# 背景（实测 bug）：默认输出目录位于**输入目录内部**（= 输入目录/AI摄影管家_<时间戳>），
+# 背景（实测 bug）：默认输出目录位于**输入目录内部**（= 输入目录/AI显影_<时间戳>），
 # 而归档会保留源目录结构。早期实现只排除「本次」输出目录，于是换一个新输出目录后，
 # **上一次的归档副本会被当成新照片重新分析**，判重后写回 `去重/<输出目录名>/<原分类>/…`，
 # 还白白多花一次 API 费用（实测输出目录里出现了自我嵌套、md5 完全相同的副本）。
 # 因此扫描时必须**始终**跳过归档目录。
 ARCHIVE_MARKER = ".ai_photo_manager_archive"
 ARCHIVE_NAME_PREFIX = "AI显影_"
-# 旧版应用名（2026-09-15 更名前），已存在的归档目录仍需识别跳过
-_LEGACY_NAME_PREFIXES = ("AI摄影管家_",)
 
 
 def looks_like_archive(path: str) -> bool:
     """判断目录是否为本应用的归档输出目录（扫描时应跳过）。
 
     两条判据任一命中即可：
-    1. 目录名以 `AI显影_`（或旧版 `AI摄影管家_`）开头 —— 本应用输出目录的命名
-       （含 `AI显影_精评`、旧版 `AI摄影管家_精评`）；
+    1. 目录名以 `AI显影_` 开头 —— 本应用输出目录的命名（含 `AI显影_精评`）；
     2. 目录内有标记文件 `.ai_photo_manager_archive` —— 归档时写入，**即使用户把输出
        目录改了名也能识别**（新归档会写；老归档靠判据 1 兜底）。
     """
     name = os.path.basename(os.path.normpath(path or ""))
-    if name.startswith(ARCHIVE_NAME_PREFIX) or name.startswith(_LEGACY_NAME_PREFIXES):
+    if name.startswith(ARCHIVE_NAME_PREFIX):
         return True
     try:
         return os.path.isfile(os.path.join(path, ARCHIVE_MARKER))
@@ -241,7 +238,7 @@ def mark_archive(output_dir: str) -> bool:
     try:
         os.makedirs(output_dir, exist_ok=True)
         with open(os.path.join(output_dir, ARCHIVE_MARKER), "w", encoding="utf-8") as f:
-            f.write("本目录是 AI显影（原 AI摄影管家）的归档输出，扫描时会自动跳过。\n")
+            f.write("本目录是 AI显影（原 AI显影）的归档输出，扫描时会自动跳过。\n")
         return True
     except OSError:
         return False
