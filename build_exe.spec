@@ -4,7 +4,7 @@
 构建：
     python build.py
 
-产物：dist/AI摄影管家.exe
+产物：dist/AI显影.exe
 """
 import os
 import sys
@@ -132,7 +132,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="AI摄影管家",
+    name="AI显影",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
