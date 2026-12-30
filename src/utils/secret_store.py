@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 # 钥匙串条目的服务名/账户名（固定，便于用户自己在「钥匙串访问」里查找与删除）
-KEYCHAIN_SERVICE = "AI摄影管家"
+KEYCHAIN_SERVICE = "AI显影"
 KEYCHAIN_ACCOUNT = "vision-api-key"        # 视觉模型（默认，兼容历史）
 KEYCHAIN_ACCOUNT_TEXT = "text-api-key"     # 文案模型（社媒导出的标题/正文/话题）
 
