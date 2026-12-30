@@ -22,7 +22,7 @@ from src.utils.logger import get_logger
 
 logger = get_logger()
 
-_APP = "AI摄影管家"
+_APP = "AI显影"
 _STORE_NAME = "ai_tags.json"
 
 TAG_PROMPT = (
