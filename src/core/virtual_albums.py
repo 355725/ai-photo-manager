@@ -3,7 +3,7 @@
 与「文件夹册」的区别：文件夹册 = 一个目录；自建册 = **跨目录挑出来的一组照片**，
 像手机相册那样。照片只记绝对路径，**不复制、不移动任何文件**。
 
-- 落盘 JSON：Application Support/AI摄影管家/virtual_albums.json（沿用 photo_marks 的数据目录）
+- 落盘 JSON：Application Support/AI显影/virtual_albums.json（沿用 photo_marks 的数据目录）
 - 结构：[{name, paths, cover, pinned, created}]，列表顺序 = 相册簿里的显示顺序
 - 无 PySide 依赖，线程锁保护，可在工作线程安全调用
 """
@@ -17,7 +17,7 @@ from src.utils.logger import get_logger
 
 logger = get_logger()
 
-_APP = "AI摄影管家"
+_APP = "AI显影"
 _STORE_NAME = "virtual_albums.json"
 MAX_NAME = 60
 
