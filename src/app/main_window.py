@@ -806,11 +806,11 @@ class MainWindow(QWidget):
         culling_busy = self._culling.is_running()
         gallery_busy = self._gallery.is_running()
         search_busy = self._search.is_running()
-        ping_busy = self._home.is_pinging()
-        prompt_busy = (self._prompt_edit._worker is not None
-                       and self._prompt_edit._worker.isRunning())
-        if not (analysis_busy or culling_busy or gallery_busy
-                or search_busy or ping_busy or prompt_busy):
+        home_busy = self._home.is_busy()
+        prompt_busy = self._prompt_edit.is_busy()
+        settings_busy = self._settings_page.is_busy()
+        if not (analysis_busy or culling_busy or gallery_busy or search_busy
+                or home_busy or prompt_busy or settings_busy):
             event.accept()
             return
 
@@ -818,7 +818,7 @@ class MainWindow(QWidget):
         box.setWindowTitle("后台任务仍在运行")
         box.setIcon(QMessageBox.Warning)
         if prompt_busy:
-            text = "提示词修图正在调用图像编辑 API，退出将中止本次处理（已生成的图保留）。"
+            text = "提示词修图仍在处理（生成或结果缩略图加载中），退出会中止本次处理（已生成的图保留）。"
         elif analysis_busy and culling_busy:
             text = "AI 精评与照片扫描/预览都在进行。退出会中止这些后台任务。"
         elif analysis_busy:
@@ -828,7 +828,7 @@ class MainWindow(QWidget):
         elif gallery_busy or search_busy:
             text = "照片缩略图仍在加载。退出会停止当前后台任务。"
         else:
-            text = "模型连通性检测仍在进行，退出会等待检测线程安全收尾。"
+            text = "模型连通性检测或影像人格档案生成仍在进行，退出会等待线程安全收尾。"
         box.setText(text)
         box.setStandardButtons(QMessageBox.Cancel | QMessageBox.Ok)
         box.setDefaultButton(QMessageBox.Cancel)
@@ -840,10 +840,11 @@ class MainWindow(QWidget):
         culling_ok = not culling_busy or self._culling.wait_workers(10000)
         gallery_ok = not gallery_busy or self._gallery.wait_workers(10000)
         search_ok = not search_busy or self._search.wait_workers(10000)
-        ping_ok = not ping_busy or self._home.wait_ping(10000)
+        home_ok = not home_busy or self._home.wait_workers(10000)
         prompt_ok = self._prompt_edit.stop_worker(10000)
+        settings_ok = not settings_busy or self._settings_page.wait_workers(10000)
         if not (analysis_ok and culling_ok and gallery_ok and search_ok
-                and ping_ok and prompt_ok):
+                and home_ok and prompt_ok and settings_ok):
             logger.warning("[DIAG] 后台线程未在 10s 内结束，取消关闭以避免 QThread 崩溃")
             QMessageBox.warning(self, "仍在收尾", "后台任务还没有结束，请稍后再关闭窗口。")
             event.ignore()
