@@ -5,7 +5,7 @@
 
 设计要点：
 - 按绝对路径索引（用户录入数据，不随文件内容/mtime 变化而失效，重扫目录也不丢）。
-- JSON 落盘到 Application Support/AI摄影管家/work_meta.json（沿用 gallery_meta 的数据目录）。
+- JSON 落盘到 Application Support/AI显影/work_meta.json（沿用 gallery_meta 的数据目录）。
 - 无 PySide 依赖，可在工作线程安全调用（线程锁保护读写）。
 - 三件套全部可选：title / description 为字符串，location 为 {lat, lon, place} 或 None。
 """
@@ -18,7 +18,7 @@ from src.utils.logger import get_logger
 
 logger = get_logger()
 
-_APP = "AI摄影管家"          # 数据目录沿用旧名，与 gallery_meta 共用，避免分裂成两份缓存
+_APP = "AI显影"          # 数据目录沿用旧名，与 gallery_meta 共用，避免分裂成两份缓存
 _STORE_NAME = "work_meta.json"
 
 _lock = threading.Lock()
