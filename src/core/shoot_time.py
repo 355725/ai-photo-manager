@@ -21,7 +21,7 @@ from typing import Callable, Dict, Iterable, List, Optional
 
 from src.core.image_io import extract_exif, normalize_exif_time
 
-_APP = "AI摄影管家"
+_APP = "AI显影"
 _STORE_NAME = "shoot_times.json"
 
 _lock = threading.Lock()
