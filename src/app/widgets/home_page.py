@@ -92,6 +92,7 @@ class HomePage(QWidget):
         super().__init__()
         self._settings = SettingsManager()
         self._ping_worker = None
+        self._dna_worker = None
         # 已持久化的输出目录 = 用户曾经手动选择过；启动时若非空则视为用户已锁定
         self._out_modified = bool(self._settings.get_output_dir())
         # 程序化设置 _out_edit 文本时设 True，抑制「用户输入」标记
@@ -304,12 +305,38 @@ class HomePage(QWidget):
         self._ping_worker.deleteLater()
         self._ping_worker = None
 
-    def is_pinging(self) -> bool:
-        return self._ping_worker is not None and self._ping_worker.isRunning()
+    def is_busy(self) -> bool:
+        """关窗前判断：连通性探测或「影像人格档案」生成是否还在跑。
 
-    def wait_ping(self, timeout_ms: int = 10000) -> bool:
-        """关闭应用前等待一次短暂的模型连通性探测收尾。"""
-        return not self.is_pinging() or self._ping_worker.wait(timeout_ms)
+        `_dna_worker`（文本模型一次调用，可能几十秒）原来不在收尾名单里：它在跑时
+        关窗会被直接放行，线程被销毁 →「QThread: Destroyed while thread is still running」。
+        """
+        for w in (self._ping_worker, self._dna_worker):
+            if w is None:
+                continue
+            try:
+                if w.isRunning():
+                    return True
+            except RuntimeError:
+                continue
+        return False
+
+    def wait_workers(self, timeout_ms: int = 10000) -> bool:
+        """关闭应用前等待探测/档案线程收尾，并断开信号（防迟到信号碰已删控件）。"""
+        from src.app.workers.worker_cleanup import disconnect_signals
+        ok_all = True
+        for w in (self._ping_worker, self._dna_worker):
+            if w is None:
+                continue
+            try:
+                if w.isRunning():
+                    ok_all = w.wait(timeout_ms) and ok_all
+            except RuntimeError:
+                pass
+            disconnect_signals(w)
+        self._ping_worker = None
+        self._dna_worker = None
+        return ok_all and not self.is_busy()
 
     # ---- 目录选择 + 自动默认输出 ----
     def _choose_input(self):

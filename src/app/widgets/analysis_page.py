@@ -4,7 +4,7 @@ import subprocess
 import sys
 import time
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QThread, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QDialog, QFrame, QHBoxLayout, QLabel,
@@ -45,10 +45,43 @@ def _fmt_duration(seconds: float) -> str:
     return f"{h} 时 {m} 分"
 
 
+class _ThumbFillWorker(QThread):
+    """精选表缩略图后台生成。
+
+    原来在 `_fill_t1` 里主线程逐行 `make_thumbnail()`：精选上百张（尤其 RAW）时
+    界面会卡住十几秒到几十秒。改为后台线程逐张生成，主线程收到信号就贴图。
+    """
+
+    ready = Signal(int, int, bytes)      # token, row, jpeg bytes
+
+    def __init__(self, paths, token: int, parent=None):
+        super().__init__(parent)
+        self._paths = list(paths)
+        self._token = token
+        self._stop = False
+
+    def stop(self):
+        self._stop = True
+
+    def run(self):
+        for row, path in enumerate(self._paths):
+            if self._stop:
+                return
+            try:
+                data = make_thumbnail(path, size=120)
+            except Exception:
+                data = None
+            if data and not self._stop:
+                self.ready.emit(self._token, row, data)
+
+
 class AnalysisPage(QWidget):
     def __init__(self):
         super().__init__()
         self._worker = None
+        self._thumb_worker = None      # 精选表缩略图后台线程
+        self._old_thumb_workers = []   # 已发停止、还没结束的旧缩略图线程（退出时要一起等）
+        self._thumb_token = 0
         self._summary = None
         self._settings = SettingsManager()
         self._done_box = None
@@ -211,19 +244,41 @@ class AnalysisPage(QWidget):
             self._status.setText("正在停止…")
 
     def is_running(self) -> bool:
-        """分析线程是否仍在运行（供关闭窗口时判断是否需要等待）。"""
-        return self._worker is not None and self._worker.isRunning()
+        """分析线程或精选表缩略图线程是否仍在运行（供关闭窗口时判断是否需要等待）。"""
+        for w in [self._worker] + self._thumb_workers():
+            if w is None:
+                continue
+            try:
+                if w.isRunning():
+                    return True
+            except RuntimeError:
+                continue
+        return False
 
     def wait_worker(self, timeout_ms: int = 10000) -> bool:
-        """等待分析线程收尾，返回是否已结束。
+        """等待分析线程与精选表缩略图线程收尾，返回是否已结束。
 
         关闭窗口时调用，避免 QThread 在运行中被销毁导致
-        「QThread: Destroyed while thread is still running」崩溃。
+        「QThread: Destroyed while thread is still running」崩溃；
+        顺带断开信号，防止迟到信号在界面销毁之后才投递。
         """
+        from src.app.workers.worker_cleanup import disconnect_signals
         if not self.is_running():
             return True
-        self._worker.stop()
-        return self._worker.wait(timeout_ms)
+        ok_all = True
+        for w in [self._worker] + self._thumb_workers():
+            if w is None:
+                continue
+            try:
+                if w.isRunning():
+                    stop = getattr(w, "stop", None)
+                    if callable(stop):
+                        stop()
+                    ok_all = w.wait(timeout_ms) and ok_all
+            except RuntimeError:
+                pass
+            disconnect_signals(w)
+        return ok_all and not self.is_running()
 
     def _on_cancelled(self, info):
         """用户主动停止：明确告知未完成，不生成报告、不写入历史、不提示关机。"""
@@ -475,15 +530,11 @@ class AnalysisPage(QWidget):
 
     def _fill_t1(self, t, recs):
         t.setRowCount(len(recs))
+        self._thumb_token += 1
+        token = self._thumb_token
         for i, rec in enumerate(recs):
             t.setItem(i, 0, QTableWidgetItem(str(i + 1)))
-            thumb = make_thumbnail(rec.path, size=120)
-            lbl = QLabel()
-            if thumb:
-                pm = QPixmap()
-                pm.loadFromData(thumb)
-                lbl.setPixmap(pm.scaled(100, 75, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-            t.setCellWidget(i, 1, lbl)
+            t.setCellWidget(i, 1, QLabel())      # 缩略图占位：后台线程生成后回填
             t.setItem(i, 2, QTableWidgetItem(rec.name))
             t.setItem(i, 3, QTableWidgetItem(str(round(rec.total_score, 1))))
             t.setItem(i, 4, QTableWidgetItem(grade(rec.total_score)))
@@ -497,6 +548,48 @@ class AnalysisPage(QWidget):
         t.setColumnWidth(4, 50)
         t.setColumnWidth(5, 80)
         t.setColumnWidth(6, 420)
+        self._start_thumb_fill(t, [r.path for r in recs], token)
+
+    def _start_thumb_fill(self, table, paths, token):
+        """精选表缩略图交给后台线程；旧线程先停（结果已过期，token 会丢弃它的信号）。"""
+        old = self._thumb_worker
+        if old is not None:
+            try:
+                if old.isRunning():
+                    old.stop()
+                    self._old_thumb_workers.append(old)   # 收尾时还要等它，不能丢引用
+            except RuntimeError:
+                pass
+        worker = _ThumbFillWorker(paths, token, self)
+        worker.ready.connect(
+            lambda tk, row, data, tb=table: self._on_thumb_ready(tk, row, data, tb))
+        worker.finished.connect(lambda w=worker: self._on_thumb_finished(w))
+        self._thumb_worker = worker
+        worker.start()
+
+    def _on_thumb_ready(self, token, row, data, table):
+        if token != self._thumb_token:
+            return
+        lbl = table.cellWidget(row, 1)
+        if lbl is None:
+            return
+        pm = QPixmap()
+        pm.loadFromData(data)
+        if pm.isNull():
+            return
+        lbl.setPixmap(pm.scaled(100, 75, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+    def _on_thumb_finished(self, worker):
+        if self._thumb_worker is worker:
+            self._thumb_worker = None
+        if worker in self._old_thumb_workers:
+            self._old_thumb_workers.remove(worker)
+        worker.deleteLater()
+
+    def _thumb_workers(self):
+        """当前 + 已停未结束的缩略图线程（收尾/忙判断都要覆盖）。"""
+        return [w for w in [self._thumb_worker] + list(self._old_thumb_workers)
+                if w is not None]
 
     def _fill_thin(self, t, recs):
         t.setRowCount(len(recs))
