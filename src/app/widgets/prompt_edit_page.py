@@ -282,9 +282,12 @@ class _CompareDialog(QDialog):
                     pass
         # 窗口尺寸变了要重算缩放（上面的 scaled 用的是旧尺寸）
         for path, lb in self._imgs:
-            if not lb.pixmap().isNull():
-                lb.setPixmap(lb.pixmap().scaled(lb.size(), Qt.KeepAspectRatio,
-                                                Qt.SmoothTransformation))
+            try:
+                if not lb.pixmap().isNull():
+                    lb.setPixmap(lb.pixmap().scaled(lb.size(), Qt.KeepAspectRatio,
+                                                    Qt.SmoothTransformation))
+            except RuntimeError:
+                return          # singleShot 迟到：弹窗已销毁，别再碰已删控件
 
 
 class PromptEditPage(QWidget):
@@ -974,6 +977,22 @@ class PromptEditPage(QWidget):
         self._status.setText("已请求停止：在飞的几张不再等了，界面现在可用")
 
     # ---------------- 退出保护 ----------------
+    def is_busy(self) -> bool:
+        """主窗口退出前判断：主任务或结果缩略图线程是否还在跑。
+
+        原来只看 `_worker`：结果缩略图线程（一张一个）在跑时关窗会被直接放行，
+        线程被销毁 →「QThread: Destroyed while thread is still running」。
+        """
+        for w in [self._worker, self._thumb_worker] + list(self._res_thumb_workers):
+            if w is None:
+                continue
+            try:
+                if w.isRunning():
+                    return True
+            except RuntimeError:
+                continue
+        return False
+
     def stop_worker(self, wait_ms: int = 15000) -> bool:
         """主窗口退出/换页前调用：等线程收尾。返回是否已收干净。
 
