@@ -40,6 +40,7 @@ _FIELD_W = 320
 
 def _field_width(page_width: int) -> int:
     """右列控件宽度：宽窗 320，窄窗按可用宽收缩（最低 180）。
+
     可用宽 = 本页宽 - 分类栏 190 - 内容左右边距 56 - 卡片内边距 40
              - 行间距 16 - 左列最小宽 140。
     """
@@ -633,3 +634,30 @@ class SettingsPage(QWidget):
                 pass
             disconnect_signals(w)
         super().closeEvent(event)
+
+    def is_busy(self) -> bool:
+        """关窗前判断：连通性自检线程是否还在跑。
+
+        本页是主窗口里的一个页面（不是顶层窗口），关主窗口时**不会**收到 closeEvent，
+        所以必须由主窗口统一问一句；否则自检在飞时关窗会销毁运行中的 QThread。
+        """
+        w = getattr(self, "_ping_worker", None)
+        try:
+            return w is not None and w.isRunning()
+        except RuntimeError:
+            return False
+
+    def wait_workers(self, timeout_ms: int = 10000) -> bool:
+        """关闭应用前等待自检线程收尾，并断开信号（防迟到信号碰已删控件）。"""
+        from src.app.workers.worker_cleanup import disconnect_signals
+        w = getattr(self, "_ping_worker", None)
+        ok = True
+        if w is not None:
+            try:
+                if w.isRunning():
+                    ok = w.wait(timeout_ms)
+            except RuntimeError:
+                pass
+            disconnect_signals(w)
+        self._ping_worker = None
+        return ok and not self.is_busy()
