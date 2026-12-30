@@ -39,11 +39,11 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/AI摄影管家.dmg
+          files: dist/AI显影.dmg
 
       - name: Upload artifact (manual run)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: AI摄影管家-macOS
-          path: dist/AI摄影管家.dmg
+          name: AI显影-macOS
+          path: dist/AI显影.dmg
