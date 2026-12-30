@@ -141,7 +141,7 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "AI显影",
         "CFBundleDisplayName": "AI显影",
-        "CFBundleShortVersionString": "1.40.71",
+        "CFBundleShortVersionString": "1.40.72",
         "CFBundleVersion": "101",
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
