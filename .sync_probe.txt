@@ -1,4 +1,1 @@
-p1 x",y
-p2 ends"
-p3 z"}
-p4 tail-END
+X
