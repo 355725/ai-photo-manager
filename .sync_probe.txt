@@ -1,0 +1,2 @@
+probe \"double\" 'single' \back\slash 中文
+second \"line\" with trailing newline
