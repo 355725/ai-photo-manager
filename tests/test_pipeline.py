@@ -235,7 +235,7 @@ def test_list_images_excludes_output_dir():
     语义变更（2026-09-15）：原先断言「不传 exclude_dirs 时会读进副本」，那是把当时
     的缺陷当成了规范；实测该缺陷会把上一轮归档重新摄入一遍（写回
     `去重/<输出目录名>/…`、并多花一次 API 钱）。现在归档目录**始终**被跳过
-    （`looks_like_archive`：默认命名 `AI摄影管家_*` 或带标记文件），
+    （`looks_like_archive`：默认命名 `AI显影_*` 或带标记文件），
     只排除「本次」输出目录已不够——换新输出目录后旧归档也该跳过。
     """
     import tempfile
@@ -245,7 +245,7 @@ def test_list_images_excludes_output_dir():
     d = tempfile.mkdtemp()
     try:
         photos = os.path.join(d, "photos")
-        out = os.path.join(photos, "AI摄影管家_20260101_000000")
+        out = os.path.join(photos, "AI显影_20260101_000000")
         os.makedirs(os.path.join(out, "精选"))
         _make_image(os.path.join(photos, "origin.jpg"), noise=True)
         _make_image(os.path.join(out, "精选", "TOP1.jpg"), noise=True)
